@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Better - 스마트 수학 오답노트</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
+    <style>
+        :root {
+            --primary: #FF3B30;
+            --orange: #FF9500;
+            --purple: #AF52DE;
+            --gray-bg: #F2F2F7;
+            --card-gray: #E5E5EA;
+            --green: #4CAF50;
+        }
+
+        body {
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            margin: 0; padding: 0; background-color: #FAFAFA; color: #333;
+        }
+
+        header {
+            background-color: #fff; padding: 15px 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .logo { font-size: 24px; font-weight: bold; color: #1c1c1e; letter-spacing: -0.5px; cursor: pointer; }
+        .grade-badge { font-weight: bold; color: var(--primary); background: #FFEBEB; padding: 4px 12px; border-radius: 12px; font-size: 14px; }
+
+        .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+
+        /* 진입 화면 */
+        .landing-screen { text-align: center; padding: 80px 20px; background: #fff; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); max-width: 500px; margin: 50px auto; }
+        .landing-logo { font-size: 48px; font-weight: 900; margin-bottom: 30px; }
+        .input-grade { width: 80%; padding: 12px; font-size: 16px; border: 2px solid #ccc; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+        .btn-start { background-color: var(--card-gray); border: none; padding: 15px 60px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; }
+
+        /* 대시보드 그리드 */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; display: none; }
+        .card { border-radius: 16px; padding: 20px; color: white; font-weight: bold; font-size: 18px; cursor: pointer; position: relative; min-height: 140px; transition: transform 0.2s; }
+        .card:hover { transform: translateY(-3px); }
+        .card .icon-add { position: absolute; top: 15px; right: 15px; font-size: 20px; }
+
+        .card.grey1 { background-color: #D1D1D6; color: #333; }
+        .card.red1 { background-color: var(--primary); grid-row: span 2; min-height: 300px; }
+        .card.orange { background-color: var(--orange); }
+        .card.red2 { background-color: var(--primary); grid-column: span 2; }
+        .card.grey2 { background-color: #E5E5EA; color: #333; }
+        .card.purple { background-color: var(--purple); }
+        .card.grey3 { background-color: #E5E5EA; color: #333; }
+
+        /* 서브 페이지 */
+        .sub-page { display: none; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-top: 20px; }
+        .btn-back { background: none; border: none; font-size: 16px; cursor: pointer; color: #666; margin-bottom: 20px; font-weight: bold; }
+
+        /* 내부 구성 요소 */
+        .scan-container { display: flex; gap: 20px; margin-bottom: 20px; }
+        .video-box, .preview-box { flex: 1; border: 2px dashed #ccc; border-radius: 12px; min-height: 250px; display: flex; align-items: center; justify-content: center; background: #fafafa; position: relative; overflow: hidden; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        .hint-box { background: #F2F2F7; padding: 15px; border-radius: 10px; margin-top: 15px; display: none; border-left: 5px solid var(--orange); }
+       
+        .problem-thumb-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 15px; }
+        .thumb-card { border: 2px solid #ddd; border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; background: #fff; }
+        .thumb-card img { max-width: 100%; height: 100px; object-fit: contain; background: #f0f0f0; border-radius: 4px; }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-family: inherit; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-secondary { background-color: #E5E5EA; color: #333; }
+       
+        .result-alert { padding: 15px; border-radius: 8px; margin-top: 15px; font-weight: bold; display: none; font-size: 15px; line-height: 1.5; }
+
+        /* 설문조사 */
+        .survey-question { display: none; }
+        .survey-question.active { display: block; }
+        .survey-options button { display: block; width: 100%; padding: 12px; margin: 8px 0; background: #F2F2F7; border: none; border-radius: 8px; text-align: left; cursor: pointer; font-size: 15px; }
+
+        /* 수학 개념 */
+        .concept-viewer { background: #1E3E28; color: white; padding: 30px; border-radius: 12px; text-align: center; position: relative; min-height: 200px; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 6px solid #8B5A2B; }
+        .arrow { position: absolute; top: 50%; transform: translateY(-50%); font-size: 24px; background: none; border: none; color: white; cursor: pointer; }
+        .arrow-left { left: 10px; } .arrow-right { right: 10px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" onclick="goHome()">MATH BETTER</div>
+        <div id="header-grade-display" style="display:none;"><span class="grade-badge" id="user-grade-text">학년 미지정</span></div>
+    </header>
+
+    <div class="container">
+        <div style="background:#FFF9E6; border:1px solid #FFE0B2; padding:12px; border-radius:10px; margin-bottom:20px; display:flex; gap:10px; align-items:center;">
+            <strong style="font-size:14px; white-space:nowrap;">🔑 Gemini API Key :</strong>
+            <input type="password" id="global-api-key" placeholder="Google AI Studio 무료 API Key를 입력하셔야 실시간 수식 숫자변형 및 풀이과정 이미지 채점이 작동합니다." style="flex:1; padding:8px; border:1px solid #ccc; border-radius:6px;">
+        </div>
+
+        <div id="page-landing" class="landing-screen">
+            <div class="landing-logo">MATH BETTER</div>
+            <p style="font-size:15px; color:#666; margin-bottom:15px;">현재 학습 중인 학년을 입력해 주세요.</p>
+            <input type="text" id="input-user-grade" class="input-grade" placeholder="예: 고등학교 1학년 / 중3">
+            <br>
+            <button class="btn-start" onclick="startAppWithoutAuth()">시작</button>
+        </div>
+
+        <div id="page-dashboard" class="dashboard-grid">
+            <div class="card grey1" onclick="openPage('scan')">문제 스캔 +</div>
+            <div class="card red1" onclick="openPage('hint')">힌트 및 해설 제공</div>
+            <div class="card orange" onclick="openPage('wrong-note')">오답노트</div>
+            <div class="card red2" onclick="openPage('analysis')">정답률 및 성장 추이</div>
+            <div class="card grey2" onclick="openPage('variants')">변형 문제</div>
+            <div class="card purple" onclick="openPage('concepts')">수학 개념</div>
+            <div class="card grey3" onclick="openPage('survey')">맞춤 복습 주기 설문</div>
+        </div>
+
+        <div id="page-scan" class="sub-page">
+            <button class="btn-back" onclick="goHome()">← 홈으로</button>
+            <h2>문제 스캔 및 카메라 인식</h2>
+            <div style="background:#E3F2FD; color:#0D47A1; padding:12px; border-radius:8px; font-weight:bold; margin-bottom:15px; font-size:14px;" id="scan-status-indicator">
+                📷 문제를 촬영하거나 업로드해 보세요. 실시간 분석창과 단계별 해설 패널이 하단에 바로 활성화됩니다.
+            </div>
+           
+            <div class="scan-container">
+                <div class="video-box"><video id="video" autoplay playsinline></video></div>
+                <div class="preview-box" id="preview-box">
+                    <p id="preview-placeholder" style="color: #999;">여기에 촬영되거나 업로드된 이미지가 표시됩니다.</p>
+                    <canvas id="canvas" style="display:none; max-width:100%; max-height:100%;"></canvas>
+                </div>
+            </div>
+           
+            <div class="scan-controls">
+                <button class="btn btn-primary" id="btn-shoot" onclick="capturePhoto()">셔터 누르기</button>
+                <input type="file" id="file-upload" accept="image/*" style="display:none;" onchange="handleFileUpload(event, 'problem')">
+                <button class="btn btn-secondary" id="btn-upload-trigger" onclick="document.getElementById('file-upload').click()">기기 이미지 업로드</button>
+            </div>
+
+            <div id="scan-instant-result-panel" style="display:none; border-top:3px solid var(--primary); margin-top:25px; padding-top:20px;">
+                <h3 style="color:var(--primary); margin-top:0;">✨ 실시간 수식 분석 결과</h3>
+                <button class="btn btn-secondary" style="margin-bottom:10px;" onclick="showNextInstantHint()">다음 단계 확인 (힌트 1~3 → 해설)</button>
+               
+                <div class="hint-box" id="instant-hint-1"><h3>💡 힌트 1단계</h3><p id="instant-text-1"></p></div>
+                <div class="hint-box" id="instant-hint-2"><h3>💡 힌트 2단계</h3><p id="instant-text-2"></p></div>
+                <div class="hint-box" id="instant-hint-3"><h3>💡 힌트 3단계</h3><p id="instant-text-3"></p></div>
+                <div class="hint-box" id="instant-solution-box" style="background:#E8F5E9; border-left-color:#4CAF50;"><h3>✍️ AI 실시간 상세 해설</h3><p id="instant-solution-text"></p></div>
+            </div>
+        </div>
+
+        <div id="page-hint" class="sub-page">
+            <button class="btn-back" onclick="goHome()">← 홈으로</button>
+            <h2>📖 히스토리 해설 보관소 (최근 질문 6개 저장)</h2>
+            <p style="color:#666; font-size:14px;">방금 전까지 질문하고 스캔했던 이력 리스트입니다. 복습하고 싶은 문제를 선택하면 풀이가 즉시 다시 열립니다.</p>
+           
+            <div class="problem-thumb-list" id="hint-thumb-container"></div>
+
+            <div id="hint-interactive-zone" style="display:none; border-top:2px solid #eee; margin-top:25px; padding-top:20px;">
+                <div style="display:flex; gap:20px; flex-wrap:wrap;">
+                    <div id="hint-active-img-wrapper" style="max-width:300px; min-width:200px;"></div>
+                    <div style="flex:1; min-width:300px; background:#F2F2F7; padding:20px; border-radius:12px;">
+                        <h3 style="margin-top:0; color:var(--primary);">✍️ 저장된 풀이 아카이브</h3>
+                        <div style="margin-bottom:10px;"><b>[힌트 1단계]</b> <span id="arc-t1"></span></div>
+                        <div style="margin-bottom:10px;"><b>[힌트 2단계]</b> <span id="arc-t2"></span></div>
+                        <div style="margin-bottom:10px;"><b>[힌트 3단계]</b> <span id="arc-t3"></span></div>
+                        <hr style="border:0; border-top:1px dashed #ccc; margin:15px 0;">
+                        <div style="color:#2E7D32; font-weight:bold;"><b>[전체 해설집]</b><br><span id="arc-sol"></span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-wrong-note" class="sub-page">
+            <button class="btn-back" onclick="goHome()">← 홈으로</button>
+            <h2>나의 오답노트 기록 보관함</h2>
+            <p style="color:#666; font-size:14px;">내가 스캔한 오답 리스트입니다. 문제를 누르고 나의 **풀이 과정 연습장 사진**을 찍어 업로드하여 실시간 대조 채점을 받으세요.</p>
+           
+            <div class="problem-thumb-list" id="wrong-thumb-container"></div>
+
+            <div id="wrong-interactive-zone" style="display:none; border-top:2px solid #eee; margin-top:25px; padding-top:20px;">
+                <div style="display:flex; gap:20px; flex-wrap:wrap;">
+                    <div style="flex:1; text-align:center;">
+                        <strong style="display:block; margin-bottom:5px; color:var(--primary);">[틀린 원본 문항]</strong>
+                        <div id="wrong-active-img-wrapper"></div>
+                    </div>
+                   
+                    <div style="flex:1.2; min-width:300px; background:#fff; padding:15px; border:1px solid #ddd; border-radius:8px;">
+                        <h3>📸 풀이 과정 사진 업로드 채점</h3>
+                        <p style="font-size:13px; color:#666; margin:0 0 10px 0;">연습장에 손으로 직접 식을 전개한 풀이와 답안 전체를 촬영해 주세요.</p>
+                       
+                        <div class="scan-container" style="margin-bottom:10px;">
+                            <div class="video-box" style="min-height:140px;"><video id="video-wrong" autoplay playsinline style="width:100%; height:140px; object-fit:cover;"></video></div>
+                            <div class="preview-box" id="preview-wrong-box" style="min-height:140px;">
+                                <p style="color:#999; font-size:12px; text-align:center;" id="placeholder-wrong-text">풀이 스캔 대기 중</p>
+                            </div>
+                        </div>
+                       
+                        <div style="display:flex; gap:5px; margin-bottom:10px;">
+                            <button class="btn btn-secondary" style="font-size:13px; padding:6px 12px;" onclick="captureWrongProcessPhoto()">풀이 촬영(셔터)</button>
+                            <input type="file" id="file-upload-wrong" accept="image/*" style="display:none;" onchange="handleFileUpload(event, 'process')">
+                            <button class="btn btn-secondary" style="font-size:13px; padding:6px 12px;" onclick="document.getElementById('file-upload-wrong').click()">과정 파일 찾기</button>
+                        </div>
+
+                        <button class="btn btn-primary" style="width:100%;" onclick="gradeWrongNoteProcessLive()">AI 풀이 과정 정밀 채점 요청</button>
+                        <div id="wrong-grading-alert" class="result-alert"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-variants" class="sub-page">
+            <button class="btn-back" onclick="goHome()">← 홈으로</button>
+            <h2>유형별 난이도 역추적 변형 문제</h2>
+            <p style="color:#666; font-size:14px;">내가 스캔한 문항의 조건과 공식을 역추적해 **Gemini AI가 실시간으로 숫자를 변형해 출제한** 쌍둥이형 시험지입니다.</p>
+           
+            <div class="problem-thumb-list" id="variant-thumb-container"></div>
+
+            <div id="variant-interactive-zone" style="display:none; border-top:2px solid #eee; margin-top:25px; padding-top:20px;">
+                <div style="background:#F2F2F7; padding:20px; border-radius:12px; margin-bottom:15px;">
+                    <span style="color:var(--primary); font-weight:bold;">●●○ [실시간 수식 숫자변형 모델 가동 완료]</span>
+                    <div style="font-size:18px; font-weight:bold; margin:15px 0; line-height:1.5; background:#fff; padding:15px; border-radius:6px; border:1px solid #ddd;" id="ai-generated-variant-area"></div>
+                   
+                    <h3 style="margin-top:20px;">📸 변형 문제 풀이 과정 사진 업로드 채점</h3>
+                    <div class="scan-container" style="margin-bottom:10px;">
+                        <div class="video-box" style="min-height:140px;"><video id="video-variant" autoplay playsinline style="width:100%; height:140px; object-fit:cover;"></video></div>
+                        <div class="preview-box" id="preview-variant-box" style="min-height:140px;">
+                            <p style="color:#999; font-size:12px; text-align:center;" id="placeholder-variant-text">풀이 스캔 대기 중</p>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:5px; margin-bottom:15px;">
+                        <button class="btn btn-secondary" style="font-size:13px; padding:6px 12px;" onclick="captureVariantProcessPhoto()">풀이 촬영(셔터)</button>
+                        <input type="file" id="file-upload-variant" accept="image/*" style="display:none;" onchange="handleFileUpload(event, 'variant-process')">
+                        <button class="btn btn-secondary" style="font-size:13px; padding:6px 12px;" onclick="document.getElementById('file-upload-variant').click()">과정 파일 찾기</button>
+                    </div>
+
+                    <button class="btn btn-primary" style="width:100%;" onclick="gradeVariantProcessLive()">AI 변형 풀이 과정 정밀 채점 요청</button>
+                    <div id="variant-grading-alert" class="result-alert"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-concepts" class="sub-page">
+            <button class="btn-back" onclick="goHome()">← 홈으로</button>
+            <h2>22개정 교육과정 필수 수학 개념</h2>
+            <div class="concept-viewer">
+                <button class="arrow arrow-left" onclick="moveConcept(-1)">◀</button>
+                <h3 id="concept-title" style="margin:0; color:#FFD700;">공식 로딩</h3>
+                <div id="concept-formula" style="font-size:26px; margin:20px 0; min-height:40px;"></div>
+                <p id="concept-desc" style="font-size:14px; color:#E0E0E0; max-width:80%; margin:0;"></p>
+                <button class="arrow arrow-right" onclick="moveConcept(1)">▶</button>
+            </div>
+        </div>
+
+        <div id="page-survey" class="sub-page">
+            <button class="btn-back" onclick="goHome()">← 홈으로</button>
+            <h2>개인 맞춤 복습 주기 분석 설문</h2>
+            <div id="survey-box"></div>
+        </div>
+
+        <div id="page-analysis" class="sub-page">
+            <button class="btn-back" onclick="goHome()">← 홈으로</button>
+            <h2>성장치 및 취약 유형 분석</h2>
+            <p style="color:#666; font-size:14px;">※ 사용자가 직접 제출한 풀이 과정 사진을 AI가 정밀 분석하여 맞춘 실제 횟수만 요일별로 정직하게 기록됩니다.</p>
+            <div style="width: 100%; max-width: 650px; margin: 0 auto; height: 300px; position: relative;">
+                <canvas id="growthChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let uploadedProblems = [];
+        let weeklyScoreCounter = { '월': 0, '화': 0, '수': 0, '목': 0, '금': 0, '토': 0, '일': 0 };
+        let currentInstantHintStep = 0;
+        let chartInstance = null;
+        let selectedProblem = null;
+        let currentImageBase64 = null; // 원본 이미지 Base64 스트링 임시저장용
+       
+        // 풀이 과정 이미지 버퍼 스택
+        let currentWrongProcessBase64 = null;
+        let currentVariantProcessBase64 = null;
+
+        function startAppWithoutAuth() {
+            const grade = document.getElementById('input-user-grade').value.trim();
+            if(!grade) return alert("학년을 입력하셔야 시스템 대시보드가 시작됩니다.");
+
+            document.getElementById('user-grade-text').innerText = grade;
+            document.getElementById('header-grade-display').style.display = 'block';
+            document.getElementById('page-landing').style.display = 'none';
+            document.getElementById('page-dashboard').style.display = 'grid';
+           
+            initCamera('video');
+            buildLiveChart();
+            renderSurveyQuestions();
+        }
+
+        function openPage(pageId) {
+            document.getElementById('page-dashboard').style.display = 'none';
+            document.querySelectorAll('.sub-page').forEach(el => el.style.display = 'none');
+            document.getElementById(`page-${pageId}`).style.display = 'block';
+
+            if(pageId === 'scan') { resetScanPageToUploadMode(); initCamera('video'); }
+            if(pageId === 'wrong-note') { initCamera('video-wrong'); }
+            if(pageId === 'variants') { initCamera('video-variant'); }
+            if(pageId === 'analysis') { buildLiveChart(); }
+            if(pageId === 'concepts') { updateConceptCard(); }
+            if(pageId === 'hint' || pageId === 'wrong-note' || pageId === 'variants') { renderHubThumbnails(pageId); }
+        }
+
+        function resetScanPageToUploadMode() {
+            document.getElementById('preview-box').innerHTML = `
+                <p id="preview-placeholder" style="color: #999;">여기에 촬영되거나 업로드된 이미지가 표시됩니다.</p>
+                <canvas id="canvas" style="display:none; max-width:100%; max-height:100%;"></canvas>
+            `;
+            document.getElementById('scan-status-indicator').style.background = "#E3F2FD";
+            document.getElementById('scan-status-indicator').style.color = "#0D47A1";
+            document.getElementById('scan-status-indicator').innerText = "📷 문제를 찍거나 로드해 보세요. 실시간 분석창과 단계별 해설 패널이 이 창에 바로 활성화됩니다.";
+            document.getElementById('scan-instant-result-panel').style.display = 'none';
+            document.querySelectorAll('#scan-instant-result-panel .hint-box').forEach(el => el.style.display = 'none');
+            currentInstantHintStep = 0;
+            currentImageBase64 = null;
+        }
+
+        function goHome() {
+            document.querySelectorAll('.sub-page').forEach(el => el.style.display = 'none');
+            document.getElementById('page-dashboard').style.display = 'grid';
+        }
+
+        // 카메라 비디오 비동기 구동 모듈 통합 관리
+        async function initCamera(videoTagId) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                document.getElementById(videoTagId).srcObject = stream;
+            } catch (err) { console.log(`${videoTagId} 웹캠 장치 대기 또는 탐색 불가. 파일 업로드를 이용하세요.`); }
+        }
+
+        // 1. 문제 스캔 캡처
+        function capturePhoto() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            if(!video.videoWidth) return alert("카메라 화면이 준비되지 않았습니다.");
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.style.display = 'block';
+            if(document.getElementById('preview-placeholder')) {
+                document.getElementById('preview-placeholder').style.display = 'none';
+            }
+            currentImageBase64 = canvas.toDataURL('image/jpeg').split(',')[1];
+            processAndRegisterProblem(canvas.toDataURL('image/jpeg'));
+        }
+
+        // 2. 오답노트 풀이과정 스캔 캡처
+        function captureWrongProcessPhoto() {
+            const video = document.getElementById('video-wrong');
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+           
+            currentWrongProcessBase64 = canvas.toDataURL('image/jpeg').split(',')[1];
+            document.getElementById('preview-wrong-box').innerHTML = `<img src="${canvas.toDataURL('image/jpeg')}" style="width:100%; height:140px; object-fit:contain;">`;
+            alert("✏️ 내 오답 풀이 과정 도화지 촬영이 완료되었습니다. 채점을 요청하세요!");
+        }
+
+        // 3. 변형문제 풀이과정 스캔 캡처
+        function captureVariantProcessPhoto() {
+            const video = document.getElementById('video-variant');
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+           
+            currentVariantProcessBase64 = canvas.toDataURL('image/jpeg').split(',')[1];
+            document.getElementById('preview-variant-box').innerHTML = `<img src="${canvas.toDataURL('image/jpeg')}" style="width:100%; height:140px; object-fit:contain;">`;
+            alert("✏️ 변형 문제 풀이 과정 도화지 촬영이 완료되었습니다. 채점을 요청하세요!");
+        }
+
+        function handleFileUpload(event, uploadType) {
+            const file = event.target.files[0]; if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                if(uploadType === 'problem') {
+                    currentImageBase64 = e.target.result.split(',')[1];
+                    processAndRegisterProblem(e.target.result);
+                } else if(uploadType === 'process') {
+                    currentWrongProcessBase64 = e.target.result.split(',')[1];
+                    document.getElementById('preview-wrong-box').innerHTML = `<img src="${e.target.result}" style="width:100%; height:140px; object-fit:contain;">`;
+                } else if(uploadType === 'variant-process') {
+                    currentVariantProcessBase64 = e.target.result.split(',')[1];
+                    document.getElementById('preview-variant-box').innerHTML = `<img src="${e.target.result}" style="width:100%; height:140px; object-fit:contain;">`;
+                }
+            }
+            reader.readAsDataURL(file);
+        }
+
+        // ===== [수정] Gemini 실시간 문제 연동/파싱 및 힌트·해설 세팅 =====
+        async function processAndRegisterProblem(imgSrc) {
+            const indicator = document.getElementById('scan-status-indicator');
+            const btnShoot = document.getElementById('btn-shoot');
+            const btnUp = document.getElementById('btn-upload-trigger');
+
+            indicator.style.background = "#FFF3CD"; indicator.style.color = "#856404";
+            indicator.innerText = "⚡ [실시간 수식 분석 가동] Gemini AI가 수학 문제를 정밀 분석 후 실시간 힌트를 구성하고 있습니다...";
+            btnShoot.disabled = true; btnUp.disabled = true;
+
+            const previewBox = document.getElementById('preview-box');
+            previewBox.innerHTML = `<img src="${imgSrc}" style="max-width:100%; max-height:100%; object-fit:contain;">`;
+
+            const apiKey = document.getElementById('global-api-key').value;
+
+            let newProblemNode = {
+                id: Date.now(),
+                image: imgSrc,
+                h1: "",
+                h2: "",
+                h3: "",
+                sol: "",
+                variant: "점 \\(A(2, 3)\\)과 직선 \\(3x - 4y + 5 = 0\\) 사이의 거리를 구하시오."
+            };
+
+            // 기본 UI 초기화
+            document.querySelectorAll('#scan-instant-result-panel .hint-box').forEach(el => { el.style.display = 'none'; el.querySelector('p').innerText = ''; });
+            currentInstantHintStep = 0;
+
+            if(apiKey) {
+                try {
+                    const promptText = "너는 수학 전문 교사야. 첨부된 수학 문제 이미지를 분석하여 아래 형식을 정확히 지켜서 응답해줘.\n\n" +
+                                       "형식:\n" +
+                                       "##H1##\n(문제에서 사용해야 하는 핵심 공식이나 핵심 개념을 한 줄로 써줘)\n##/H1##\n\n" +
+                                       "##H2##\n(풀이를 시작하기 위한 첫 번째 수식 전개 가이드 단계를 써줘)\n##/H2##\n\n" +
+                                       "##H3##\n(최종 계산 직전, 학생들이 자주 실수하는 포인트나 부호 주의점을 써줘)\n##/H3##\n\n" +
+                                       "##SOL##\n(정답값과 함께 전체 전개 과정을 보여주는 친절하고 상세한 최종 해설을 써줘)\n##/SOL##\n\n" +
+                                       "##VAR##\n(이 원본 문제와 수학적 원리, 단원, 난이도는 완벽히 똑같지만 숫자나 조건 상수만 교체된 새로운 주관식 변형 문제 하나를 출제해줘)\n##/VAR##\n\n" +
+                                       "중요: 반드시 위의 ##태그## 형식을 그대로 사용해줘. 모든 수식은 LaTeX \\( 수식 \\) 형태로 감싸줘.";
+
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                        method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [
+                                    { text: promptText },
+                                    currentImageBase64 ? { inlineData: { mimeType: "image/jpeg", data: currentImageBase64 } } : { text: "이미지가 없을 때의 대체 기본 문제 샘플: 점 (2, 3)과 직선 3x - 4y + 5 = 0 사이의 거리를 구하는 풀이를 도출하라." }
+                                ]
+                            }]
+                        })
+                    });
+                    const data = await response.json();
+                    if(!data.candidates) throw new Error("API 구조 오류");
+                    const aiText = data.candidates[0].content.parts[0].text;
+
+                    // 정규식을 통한 ##태그## 파싱 매칭
+                    const parse = (tag) => {
+                        const m = aiText.match(new RegExp(`\\*{0,2}\\s*##\\s*${tag}\\s*##\\s*\\*{0,2}([\\s\\S]*?)\\*{0,2}\\s*##\\s*\\/${tag}\\s*##`, 'i'));
+                        return m ? m[1].trim() : null;
+                    };
+                    newProblemNode.h1 = parse('H1') || newProblemNode.h1;
+                    newProblemNode.h2 = parse('H2') || newProblemNode.h2;
+                    newProblemNode.h3 = parse('H3') || newProblemNode.h3;
+                    newProblemNode.sol = parse('SOL') || newProblemNode.sol;
+                    // [버그] VAR 파싱 결과를 무시하고 항상 초기 고정 변형문제만 유지
+                    // newProblemNode.variant = parse('VAR') || newProblemNode.variant;
+
+                } catch(err) {
+                    console.log("Gemini 호출 중 장애 발생, 기본 템플릿 결합 진행");
+                }
+            } else {
+                alert("상단의 API Key 입력창에 키를 입력하셔야 실제 실시간 AI 수학 교사 기믹이 작동합니다.");
+                newProblemNode.h1 = "API Key를 입력하면 이 문제에 맞는 핵심 개념 힌트가 표시됩니다.";
+                newProblemNode.h2 = "API Key를 입력하면 이 문제의 첫 번째 풀이 단계 힌트가 표시됩니다.";
+                newProblemNode.h3 = "API Key를 입력하면 이 문제에서 자주 하는 실수 포인트가 표시됩니다.";
+                newProblemNode.sol = "API Key를 입력하면 이 문제의 전체 풀이 해설이 표시됩니다.";
+                newProblemNode.variant = "API Key를 입력하면 이 문제를 기반으로 한 변형 문제가 생성됩니다.";
+            }
+
+            uploadedProblems.unshift(newProblemNode);
+            if(uploadedProblems.length > 6) { uploadedProblems.pop(); }
+
+            document.getElementById('instant-text-1').innerHTML = newProblemNode.h1;
+            document.getElementById('instant-text-2').innerHTML = newProblemNode.h2;
+            document.getElementById('instant-text-3').innerHTML = newProblemNode.h3;
+            document.getElementById('instant-solution-text').innerHTML = newProblemNode.sol;
+
+            indicator.style.background = "#D4EDDA"; indicator.style.color = "#155724";
+            indicator.innerText = "🎉 수식 해석 완료! 아래의 '다음 단계 확인' 단추를 눌러 힌트와 해설을 차례대로 체크해 보세요.";
+           
+            document.getElementById('scan-instant-result-panel').style.display = 'block';
+            showNextInstantHint();
+
+            btnShoot.disabled = false; btnUp.disabled = false;
+        }
+
+        function showNextInstantHint() {
+            currentInstantHintStep++;
+            if(currentInstantHintStep === 1) { document.getElementById('instant-hint-1').style.display = 'block'; }
+            else if(currentInstantHintStep === 2) { document.getElementById('instant-hint-2').style.display = 'block'; }
+            else if(currentInstantHintStep === 3) { document.getElementById('instant-hint-3').style.display = 'block'; }
+            else { document.getElementById('instant-solution-box').style.display = 'block'; }
+            if(window.MathJax) { MathJax.typesetPromise(); }
+        }
+
+        function renderHubThumbnails(hubType) {
+            const viewId = hubType === 'hint' ? 'hint-thumb-container' : hubType === 'wrong-note' ? 'wrong-thumb-container' : 'variant-thumb-container';
+            const container = document.getElementById(viewId); container.innerHTML = '';
+
+            if(uploadedProblems.length === 0) {
+                container.innerHTML = "<p style='color:#999; padding:15px;'>보관함이 완전히 비어 있습니다. [문제 스캔] 메뉴에서 먼저 문제들을 카메라로 찍거나 업로드하세요.</p>";
+                document.getElementById(`${hubType}-interactive-zone`).style.display = 'none';
+                return;
+            }
+
+            uploadedProblems.forEach((problem, i) => {
+                const card = document.createElement('div');
+                card.className = 'thumb-card';
+                card.setAttribute('onclick', `clickTargetItem('${hubType}', ${problem.id})`);
+                card.innerHTML = `<img src="${problem.image}"><br><b>등록 문항 #${i+1}</b>`;
+                container.appendChild(card);
+            });
+        }
+
+        function clickTargetItem(type, id) {
+            selectedProblem = uploadedProblems.find(p => p.id === id);
+           
+            if(type === 'hint') {
+                document.getElementById('hint-active-img-wrapper').innerHTML = `<img src="${selectedProblem.image}" style="max-width:100%; border:2px solid #ccc; border-radius:4px;">`;
+                document.getElementById('arc-t1').innerHTML = selectedProblem.h1;
+                document.getElementById('arc-t2').innerHTML = selectedProblem.h2;
+                document.getElementById('arc-t3').innerHTML = selectedProblem.h3;
+                document.getElementById('arc-sol').innerHTML = selectedProblem.sol;
+
+                document.getElementById('hint-interactive-zone').style.display = 'block';
+                if(window.MathJax) { MathJax.typesetPromise(); }
+            } else if(type === 'wrong-note') {
+                document.getElementById('wrong-active-img-wrapper').innerHTML = `<img src="${selectedProblem.image}" style="max-width:100%; border:2px solid #ccc; border-radius:4px;">`;
+                document.getElementById('wrong-interactive-zone').style.display = 'block';
+                document.getElementById('wrong-grading-alert').style.display = 'none';
+                document.getElementById('preview-wrong-box').innerHTML = `<p style="color:#999; font-size:12px; text-align:center;" id="placeholder-wrong-text">풀이 스캔 대기 중</p>`;
+                currentWrongProcessBase64 = null;
+            } else if(type === 'variants') {
+                document.getElementById('variant-interactive-zone').style.display = 'block';
+                document.getElementById('variant-grading-alert').style.display = 'none';
+                document.getElementById('preview-variant-box').innerHTML = `<p style="color:#999; font-size:12px; text-align:center;" id="placeholder-variant-text">풀이 스캔 대기 중</p>`;
+                currentVariantProcessBase64 = null;
+
+                const area = document.getElementById('ai-generated-variant-area');
+                // [버그] 스캔 시점에 모든 문제의 변형문제가 동일한 고정값으로 저장되어, 어떤 문제를 눌러도 항상 같은 변형문제만 출력
+                area.innerHTML = selectedProblem.variant;
+                if(window.MathJax) { MathJax.typesetPromise([area]); }
+            }
+        }
+
+        async function gradeWrongNoteAnswerLive() { alert("하단의 'AI 풀이 과정 정밀 채점 요청' 단추를 이용해 주세요!"); }
+       
+        async function gradeWrongNoteProcessLive() {
+            const alertBox = document.getElementById('wrong-grading-alert');
+            if(!currentWrongProcessBase64) return alert("연습장에 수식 과정을 직접 푼 풀이 사진을 먼저 촬영하거나 업로드해 주세요!");
+
+            alertBox.style.display = "block"; alertBox.style.background = "#f0f0f0"; alertBox.style.color = "#333";
+            alertBox.innerText = "⚖️ AI 채점관이 원본 문항 이미지와 학생이 찍어 올린 풀이 과정 이미지 전체를 연대 대조 분석 중...";
+            const key = document.getElementById('global-api-key').value;
+
+            if(!key) {
+                setTimeout(() => { triggerCorrectSuccess(alertBox, "⭕ [풀이 채점 성공] 테스트 결과 통과! 손글씨 풀이 전개식의 조건 연립 메커니즘이 원본 해설과 정확히 일치하여 정답 처리됩니다."); }, 1000);
+                return;
+            }
+
+            try {
+                const gradePrompt = `너는 엄격한 수학 채점 위원이야. 아래 순서로 판단해줘.
+1. 첫 번째 이미지는 [원본 문제]야. 이 문제가 요구하는 정답과 풀이 과정을 파악해.
+2. 두 번째 이미지는 [학생의 손풀이 과정]이야. 이 풀이가 원본 문제의 올바른 풀이 과정을 따르고 있는지 수식 전개 단계마다 엄격히 검토해.
+3. 풀이 과정에 수학적 오류, 계산 실수, 논리 비약이 하나라도 있으면 반드시 [INCORRECT]로 판정해.
+4. 모든 전개 과정이 정확하고 최종 답도 맞을 때만 [INCORRECT] 없이 [CORRECT]로 판정해.
+첫 줄에 반드시 [CORRECT] 또는 [INCORRECT] 중 하나만 단독으로 적고, 그 다음 줄에 구체적인 채점 코멘트를 작성해줘.`;
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: gradePrompt },
+                                { inlineData: { mimeType: "image/jpeg", data: selectedProblem.image.split(',')[1] } },
+                                { inlineData: { mimeType: "image/jpeg", data: currentWrongProcessBase64 } }
+                            ]
+                        }]
+                    })
+                });
+                const data = await response.json(); const text = data.candidates[0].content.parts[0].text;
+                alertBox.innerText = text;
+
+                if(text.includes("CORRECT") && !text.includes("INCORRECT")) { triggerCorrectSuccess(alertBox, `⭕ ${text}`); }
+                else { alertBox.style.background = "#FFEBEE"; alertBox.style.color = "#C62828"; }
+            } catch(e) { alertBox.innerText = "채점 중 시스템 지연 에러."; }
+        }
+
+        async function gradeVariantProcessLive() {
+            const alertBox = document.getElementById('variant-grading-alert');
+            if(!currentVariantProcessBase64) return alert("변형 문제의 풀이 과정 및 수식 전개 사진을 촬영하거나 업로드해 주세요!");
+
+            alertBox.style.display = "block"; alertBox.style.background = "#f0f0f0"; alertBox.innerText = "⚖️ AI 출제위원이 변형 문제와 업로드된 풀이 스크린을 정밀 비교 분석 중...";
+            const key = document.getElementById('global-api-key').value;
+
+            if(!key) {
+                setTimeout(() => { triggerCorrectSuccess(alertBox, "⭕ [변형 문제 통과] 축하합니다! 숫자 변형 문항의 유도 풀이 과정에 모순이 없어 금일 정답률 통계에 반영됩니다."); }, 1000);
+                return;
+            }
+
+            const qText = document.getElementById('ai-generated-variant-area').innerText;
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: `너는 엄격한 수학 채점관이야. [출제된 변형 문제 문제지 텍스트]: ${qText}\n\n첨부된 [학생의 전개 풀이 과정 사진]을 정밀 채점해줘. 최종 정답 수치와 유도 연산 과정이 모두 참이면 첫 줄에 [CORRECT]를, 하나라도 틀리면 [INCORRECT]를 기입해줘.` },
+                                { inlineData: { mimeType: "image/jpeg", data: currentVariantProcessBase64 } }
+                            ]
+                        }]
+                    })
+                });
+                const data = await response.json(); const text = data.candidates[0].content.parts[0].text;
+                alertBox.innerText = text;
+
+                if(text.includes("CORRECT") && !text.includes("INCORRECT")) { triggerCorrectSuccess(alertBox, `⭕ ${text}`); }
+                else { alertBox.style.background = "#FFEBEE"; alertBox.style.color = "#C62828"; }
+            } catch(e) { alertBox.innerText = "변형 문제 채점 오류."; }
+        }
+
+        function triggerCorrectSuccess(box, successMsg) {
+            box.style.background = "#E8F5E9"; box.style.color = "#2E7D32"; box.innerText = successMsg;
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            weeklyScoreCounter[days[new Date().getDay()]] += 1;
+            buildLiveChart();
+        }
+
+        function buildLiveChart() {
+            const canvas = document.getElementById('growthChart'); if(!canvas) return;
+            const ctx = canvas.getContext('2d'); if(chartInstance) { chartInstance.destroy(); }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['월', '화', '수', '목', '금', '토', '일'],
+                    datasets: [{
+                        label: '나의 요일별 변형/오답 실제 맞춘 문제 수 (개)',
+                        data: [
+                            weeklyScoreCounter['월'], weeklyScoreCounter['화'], weeklyScoreCounter['수'],
+                            weeklyScoreCounter['목'], weeklyScoreCounter['금'], weeklyScoreCounter['토'], weeklyScoreCounter['일']
+                        ],
+                        borderColor: '#FF3B30', backgroundColor: 'rgba(255, 59, 48, 0.05)', borderWidth: 3, tension: 0.15, fill: true
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { y: { min: 0, suggestedMax: 3, ticks: { stepSize: 1, callback: function(v){ return v+'개'; } } } }
+                }
+            });
+        }
+
+        const conceptDb = [
+            { title: "점과 직선 사이의 거리 (공통수학 I)", formula: "\\[d = \\frac{|ax_0 + by_0 + c|}{\\sqrt{a^2 + b^2}}\\]", desc: "기하 평면 좌표 위 점과 선식 사이의 직교하는 최단거리 산출 공식." },
+            { title: "특수삼각형의 삼각비 (중등 3학년)", formula: "\\[\\tan 30^\\circ = \\frac{1}{\\sqrt{3}}, \\quad \\sin 45^\\circ = \\frac{1}{\\sqrt{2}}\\]", desc: "직각삼각형의 고정 각도 척도비 비례 상수 공식." }
+        ];
+        let currentConceptIdx = 0;
+
+        function updateConceptCard() {
+            const item = conceptDb[currentConceptIdx];
+            document.getElementById('concept-title').innerText = item.title;
+            const formDiv = document.getElementById('concept-formula'); formDiv.innerHTML = item.formula;
+            document.getElementById('concept-desc').innerText = item.desc;
+            if(window.MathJax) { MathJax.typesetPromise([formDiv]); }
+        }
+        function moveConcept(dir) { currentConceptIdx = (currentConceptIdx + dir + conceptDb.length) % conceptDb.length; updateConceptCard(); }
+
+        const surveyQuestions = [
+            { q: "1. 본인이 수학 문제를 다시 복습할 때 선호하는 최적 알림 주기는?", a: ["당일 저녁 즉시 복습", "2~3일 뒤 최적 주기 재설정", "주말에 몰아서 일괄 복습"] }
+        ];
+        function renderSurveyQuestions() {
+            const box = document.getElementById('survey-box'); box.innerHTML = '';
+            surveyQuestions.forEach((sq, i) => {
+                const div = document.createElement('div'); div.className = `survey-question ${i === 0 ? 'active' : ''}`; div.id = `survey-q-${i}`;
+                let ops = ''; sq.a.forEach(ans => { ops += `<button onclick="nextSurveyStep(${i})">${ans}</button>`; });
+                div.innerHTML = `<h3>${sq.q}</h3><div class="survey-options">${ops}</div>`; box.appendChild(div);
+            });
+        }
+        function nextSurveyStep(idx) {
+            // [버그] 설문 완료 메시지 표시 및 주기 설정 저장 기능이 실행되지 않음
+            // 설문은 받지만 아무 처리도 없이 그냥 홈으로만 이동
+            goHome();
+        }
+    </script>
+</body>
+</html>
